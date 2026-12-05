@@ -1,0 +1,1275 @@
+```html
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Estúdio de Voz IA • Pollinations.ai</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            studio: {
+              bg: '#09090b',
+              panel: '#121216',
+              card: '#18181f',
+              border: '#272732',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      overflow-x: hidden;
+    }
+
+    /* Scrollbar discreta */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #121216;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2e2e3a;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #434354;
+    }
+
+    /* Animação do visualizador de ondas */
+    @keyframes wavePulse {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+    .wave-bar {
+      animation: wavePulse 0.8s ease-in-out infinite;
+      transform-origin: bottom;
+    }
+    .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+    .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+    .wave-bar:nth-child(5) { animation-delay: 0.6s; }
+
+    /* Editor ContentEditable */
+    #richEditor:empty::before {
+      content: attr(data-placeholder);
+      color: #71717a;
+      pointer-events: none;
+    }
+
+    .emotion-span {
+      padding: 2px 7px;
+      margin: 0 1px;
+      border-radius: 6px;
+      font-weight: 500;
+      border-bottom: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone;
+    }
+    .emotion-span:hover {
+      filter: brightness(1.22);
+    }
+
+    /* Efeito karaoke durante a reprodução */
+    .speaking-active {
+      outline: 2px solid #ffffff !important;
+      outline-offset: 2px;
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.4);
+      filter: brightness(1.35);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-violet-500/30 selection:text-violet-200">
+
+  <!-- Cabeçalho Superior -->
+  <header class="sticky top-0 z-30 border-b border-studio-border bg-studio-bg/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-violet-600/20 shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-white tracking-tight leading-tight">
+            Estúdio de Voz IA <span class="text-violet-400 font-semibold">• Pollinations.ai</span>
+          </h1>
+          <p class="text-xs text-zinc-400">Direção de expressões por cores e leitura multi-emoção em sequência</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <span id="statusBadge" class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          Pronto para gerar
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal em 2 Colunas Responsivas -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- COLUNA ESQUERDA (5 colunas no desktop): API Key + Seleção de Timbre + Controles -->
+    <aside class="lg:col-span-5 flex flex-col gap-5">
+
+      <!-- Card 1: Chave API Pollinations + Link Direto -->
+      <div class="bg-studio-panel border border-studio-border rounded-2xl p-5 shadow-xl space-y-3.5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
+            <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
+            </svg>
+            Chave API Pollinations
+          </h2>
+
+          <a
+            href="https://enter.pollinations.ai/keys?utm_source=search.brave.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-xl bg-gradient-to-r from-cyan-500/20 to-violet-500/20 hover:from-cyan-500/30 hover:to-violet-500/30 text-cyan-300 border border-cyan-500/40 transition shadow-sm"
+          >
+            <span>Obter / Gerenciar Chave</span>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+            </svg>
+          </a>
+        </div>
+
+        <div class="relative flex items-center">
+          <input
+            id="apiKeyInput"
+            type="password"
+            placeholder="Cole sua chave sk_... ou pk_... (salva automaticamente)"
+            class="w-full bg-studio-card border border-studio-border focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 rounded-xl pl-3.5 pr-11 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none transition"
+          />
+          <button
+            type="button"
+            id="toggleKeyBtn"
+            title="Mostrar ou ocultar chave"
+            class="absolute right-2.5 p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </button>
+        </div>
+
+        <p class="text-[11px] text-zinc-400 leading-relaxed">
+          Sua chave fica armazenada apenas no seu navegador (<code class="text-zinc-300">localStorage</code>). Se deixar em branco, o estúdio tenta usar o acesso público gratuito automaticamente.
+        </p>
+      </div>
+
+      <!-- Card 2: Escolha de Timbre (11 Vozes) -->
+      <div class="bg-studio-panel border border-studio-border rounded-2xl p-5 shadow-xl space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
+            <svg class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+            </svg>
+            Timbre / Voz Base (11)
+          </h2>
+          <span id="selectedVoiceBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-violet-500/20 text-violet-300 border border-violet-500/30">
+            Nova
+          </span>
+        </div>
+
+        <div id="voiceGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <!-- Card 3: Velocidade e Direção Geral -->
+      <div class="bg-studio-panel border border-studio-border rounded-2xl p-5 shadow-xl space-y-4">
+        <div>
+          <div class="flex justify-between items-center mb-1.5">
+            <label for="speedSlider" class="text-xs font-semibold uppercase tracking-wider text-zinc-300">
+              Velocidade da Fala
+            </label>
+            <span id="speedValueLabel" class="text-xs font-bold text-cyan-300 bg-cyan-500/10 border border-cyan-500/30 px-2.5 py-0.5 rounded-full">
+              1.0x (Normal)
+            </span>
+          </div>
+          <input
+            id="speedSlider"
+            type="range"
+            min="0.7"
+            max="1.3"
+            step="0.05"
+            value="1.0"
+            class="w-full accent-violet-500 cursor-pointer bg-studio-card rounded-lg h-2"
+          />
+          <div class="flex justify-between text-[10px] text-zinc-500 mt-1">
+            <span>0.7x Lento</span>
+            <span>1.0x Normal</span>
+            <span>1.3x Rápido</span>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-studio-border">
+          <label for="globalDirectionInput" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300 mb-1.5">
+            Direção Geral Opcional <span class="text-zinc-500 font-normal normal-case">(sotaque, estilo, idade)</span>
+          </label>
+          <input
+            id="globalDirectionInput"
+            type="text"
+            placeholder="Ex: Português brasileiro natural, como um narrador de histórias..."
+            class="w-full bg-studio-card border border-studio-border focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 rounded-xl px-3.5 py-2.5 text-sm text-zinc-100 placeholder-zinc-500 outline-none transition"
+          />
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- COLUNA DIREITA (7 colunas no desktop): Paleta 16 Expressões + Editor + Player + Histórico -->
+    <section class="lg:col-span-7 flex flex-col gap-5">
+
+      <!-- Card 4: Paleta de 16 Cores & Expressões -->
+      <div class="bg-studio-panel border border-studio-border rounded-2xl p-5 shadow-xl space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-2.245c0-.399-.078-.78-.22-1.128zm0 0a15.998 15.998 0 003.388-1.62m-5.043-.025a15.994 15.994 0 011.622-3.395m3.42 3.42a15.995 15.995 0 004.764-4.648l3.876-5.814a1.151 1.151 0 00-1.597-1.597L14.146 6.32a15.996 15.996 0 00-4.649 4.763m3.42 3.42a6.776 6.776 0 00-3.42-3.42" />
+            </svg>
+            Pincel de Emoções (16 Cores)
+          </h2>
+          <span id="activeBrushBadge" class="text-xs font-semibold px-3 py-1 rounded-full border transition">
+            Pincel Ativo: Triste (Azul)
+          </span>
+        </div>
+
+        <p class="text-xs text-zinc-400">
+          Selecione qualquer palavra ou frase no editor abaixo e clique em uma cor para aplicar a emoção:
+        </p>
+
+        <div id="emotionPaletteGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <!-- 16 botões renderizados via JS -->
+        </div>
+      </div>
+
+      <!-- Card 5: Editor Rico Colorido + Linha do Tempo -->
+      <div class="bg-studio-panel border border-studio-border rounded-2xl p-5 shadow-xl space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold text-white">Roteiro com Expressões Coloridas</h2>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              id="loadExampleBtn"
+              class="text-xs font-semibold px-3 py-1.5 rounded-xl bg-gradient-to-r from-sky-500/20 to-yellow-500/20 hover:from-sky-500/30 hover:to-yellow-500/30 text-zinc-100 border border-sky-400/40 transition"
+            >
+              ✨ Testar Exemplo Pronto
+            </button>
+            <button
+              type="button"
+              id="clearColorsBtn"
+              class="text-xs font-medium px-3 py-1.5 rounded-xl bg-studio-card hover:bg-zinc-800 text-zinc-300 border border-studio-border transition"
+            >
+              Limpar Cores
+            </button>
+            <button
+              type="button"
+              id="clearTextBtn"
+              class="text-xs font-medium px-3 py-1.5 rounded-xl bg-studio-card hover:bg-red-950/50 text-zinc-400 hover:text-red-300 border border-studio-border transition"
+            >
+              Limpar Texto
+            </button>
+          </div>
+        </div>
+
+        <!-- Área Editável ContentEditable -->
+        <div
+          id="richEditor"
+          contenteditable="true"
+          spellcheck="false"
+          data-placeholder="Digite seu texto aqui, selecione um trecho e clique numa cor acima..."
+          class="w-full min-h-[150px] max-h-[280px] overflow-y-auto bg-studio-card border border-studio-border focus:border-violet-500 focus:ring-2 focus:ring-violet-500/20 rounded-xl p-4 text-sm sm:text-base text-zinc-100 outline-none transition leading-8"
+        ></div>
+
+        <!-- Linha do Tempo de Expressões Detectadas -->
+        <div class="bg-studio-bg/80 border border-studio-border rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+              Linha do Tempo de Expressões (Ordem de Leitura)
+            </span>
+            <span id="segmentCounter" class="text-xs font-semibold text-violet-300">
+              0 trechos
+            </span>
+          </div>
+          <div id="timelineContainer" class="flex flex-wrap items-center gap-1.5 text-xs">
+            <!-- Pills renderizadas via JS -->
+          </div>
+        </div>
+
+        <!-- Rodapé do Editor e Botão Principal de Geração -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <span id="charCounter" class="text-xs text-zinc-400">0 caracteres</span>
+
+          <button
+            type="button"
+            id="generateBtn"
+            class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 shadow-lg shadow-violet-600/25 active:scale-[0.99] transition disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <svg id="generateIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+            </svg>
+            <span id="generateBtnText">Gerar Voz com Expressões</span>
+          </button>
+        </div>
+
+        <!-- Barra de Progresso -->
+        <div id="progressWrapper" class="hidden p-3.5 rounded-xl bg-violet-950/30 border border-violet-500/30 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span id="progressText" class="text-violet-200 font-medium">Sintetizando áudio...</span>
+            <span id="progressPct" class="text-cyan-300 font-bold">0%</span>
+          </div>
+          <div class="w-full h-2 bg-studio-card rounded-full overflow-hidden">
+            <div id="progressFill" class="h-full bg-gradient-to-r from-violet-500 to-cyan-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Caixa de Mensagens (sem alert()) -->
+        <div id="alertBox" class="hidden rounded-xl p-3.5 text-xs sm:text-sm border"></div>
+      </div>
+
+      <!-- Card 6: Reprodutor de Áudio & Download WAV -->
+      <div class="bg-studio-panel border border-studio-border rounded-2xl p-5 shadow-xl space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div id="waveVisualizer" class="flex items-end gap-1 h-7 px-2.5 py-1.5 rounded-lg bg-studio-card border border-studio-border">
+              <span class="w-1 h-full bg-violet-500 rounded-full"></span>
+              <span class="w-1 h-3/5 bg-cyan-400 rounded-full"></span>
+              <span class="w-1 h-4/5 bg-violet-400 rounded-full"></span>
+              <span class="w-1 h-2/5 bg-cyan-500 rounded-full"></span>
+              <span class="w-1 h-3/4 bg-violet-500 rounded-full"></span>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-white">Reprodutor de Voz</h3>
+              <p id="playerMeta" class="text-xs text-zinc-400">Gere um áudio acima para ouvir e baixar</p>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              id="playKaraokeBtn"
+              class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-violet-600/20 text-violet-200 border border-violet-500/40 hover:bg-violet-600/30 transition"
+            >
+              <span>▶</span> Reproduzir com Destaque
+            </button>
+
+            <a
+              id="downloadWavBtn"
+              href="#"
+              download="voz-pollinations.wav"
+              class="hidden inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600/20 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-600/30 transition"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+              </svg>
+              Baixar WAV Completo
+            </a>
+          </div>
+        </div>
+
+        <audio id="mainAudioPlayer" controls class="w-full rounded-xl bg-studio-card">
+          Seu navegador não suporta reprodução de áudio.
+        </audio>
+
+        <!-- Botões dos Trechos Isolados -->
+        <div id="clipButtonsSection" class="hidden pt-3 border-t border-studio-border space-y-2">
+          <span class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+            Ouvir trechos individualmente:
+          </span>
+          <div id="clipButtonsList" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <!-- Card 7: Histórico da Sessão -->
+      <div class="bg-studio-panel border border-studio-border rounded-2xl p-5 shadow-xl space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-zinc-300">
+            Histórico de Áudios Gerados
+          </h3>
+          <span id="historyBadge" class="text-xs text-zinc-400">0 áudios</span>
+        </div>
+
+        <div id="historyContainer" class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+          <p class="text-xs text-zinc-500 italic py-2">Nenhum áudio gerado nesta sessão ainda.</p>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Menu Flutuante ao Clicar em um Span Colorido -->
+  <div id="spanPopover" class="hidden fixed z-50 w-72 bg-studio-panel border border-zinc-700 rounded-2xl p-3 shadow-2xl">
+    <div class="flex items-center justify-between pb-2 mb-2 border-b border-studio-border">
+      <span class="text-xs font-semibold text-zinc-200">Alterar expressão do trecho</span>
+      <button type="button" id="closePopoverBtn" class="text-zinc-400 hover:text-white text-xs px-1.5 py-0.5 rounded">✕</button>
+    </div>
+    <div id="popoverColorsGrid" class="grid grid-cols-2 gap-1.5 max-h-64 overflow-y-auto"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CATÁLOGO DE VOZES POLLINATIONS (11 TIMBRES)
+    // =========================================================================
+    const VOICES = [
+      { id: 'nova', name: 'Nova', tag: 'Feminina', desc: 'Jovem, clara e expressiva' },
+      { id: 'onyx', name: 'Onyx', tag: 'Masculina', desc: 'Grave, profunda e firme' },
+      { id: 'coral', name: 'Coral', tag: 'Feminina', desc: 'Calorosa, alegre e natural' },
+      { id: 'echo', name: 'Echo', tag: 'Masculina', desc: 'Suave, calma e equilibrada' },
+      { id: 'fable', name: 'Fable', tag: 'Narrativa', desc: 'Teatral, ótima para histórias' },
+      { id: 'shimmer', name: 'Shimmer', tag: 'Feminina', desc: 'Delicada, serena e doce' },
+      { id: 'verse', name: 'Verse', tag: 'Dinâmica', desc: 'Versátil, moderna e ágil' },
+      { id: 'ballad', name: 'Ballad', tag: 'Melódica', desc: 'Emotiva, poética e suave' },
+      { id: 'ash', name: 'Ash', tag: 'Dramática', desc: 'Intensa, marcante e forte' },
+      { id: 'sage', name: 'Sage', tag: 'Sábia', desc: 'Madura, didática e calma' },
+      { id: 'alloy', name: 'Alloy', tag: 'Neutra', desc: 'Balanceada e versátil' }
+    ];
+
+    // =========================================================================
+    // 2. PALETA DE 16 EXPRESSÕES POR CORES
+    // =========================================================================
+    const EMOTIONS = [
+      { id: 'neutro', name: 'Neutro', colorName: 'Cinza', hex: '#94a3b8', bg: 'rgba(148,163,184,0.16)', text: '#e2e8f0', prompt: 'tom natural, neutro e equilibrado' },
+      { id: 'alegre', name: 'Alegre', colorName: 'Amarelo', hex: '#facc15', bg: 'rgba(250,204,21,0.20)', text: '#fef08a', prompt: 'tom muito alegre, sorridente, animado e entusiasmado' },
+      { id: 'triste', name: 'Triste', colorName: 'Azul', hex: '#38bdf8', bg: 'rgba(56,189,248,0.20)', text: '#bae6fd', prompt: 'tom triste, melancólico, abatido e com pesar' },
+      { id: 'raiva', name: 'Raiva', colorName: 'Vermelho', hex: '#f87171', bg: 'rgba(248,113,113,0.22)', text: '#fecaca', prompt: 'tom de raiva, irritado, firme e indignado' },
+      { id: 'sussurrando', name: 'Sussurrando', colorName: 'Roxo', hex: '#c084fc', bg: 'rgba(192,132,252,0.22)', text: '#e9d5ff', prompt: 'sussurrando baixinho, tom íntimo e confidencial' },
+      { id: 'medo', name: 'Medo', colorName: 'Esmeralda', hex: '#34d399', bg: 'rgba(52,211,153,0.20)', text: '#a7f3d0', prompt: 'tom assustado, voz trêmula, com medo e apreensão' },
+      { id: 'dramatico', name: 'Dramático', colorName: 'Laranja', hex: '#fb923c', bg: 'rgba(251,146,60,0.22)', text: '#fed7aa', prompt: 'tom dramático, épico, teatral e impactante' },
+      { id: 'calmo', name: 'Calmo / ASMR', colorName: 'Ciano', hex: '#22d3ee', bg: 'rgba(34,211,238,0.20)', text: '#a5f3fc', prompt: 'tom extremamente calmo, suave, relaxante e sereno' },
+      { id: 'ironico', name: 'Irônico', colorName: 'Magenta', hex: '#e879f9', bg: 'rgba(232,121,249,0.20)', text: '#f5d0fe', prompt: 'tom irônico, sarcástico e com deboche sutil' },
+      { id: 'surpreso', name: 'Surpreso', colorName: 'Verde Limão', hex: '#a3e635', bg: 'rgba(163,230,53,0.20)', text: '#d9f99d', prompt: 'tom de surpresa, espanto genuíno e admiração' },
+      { id: 'chorando', name: 'Chorando', colorName: 'Índigo', hex: '#818cf8', bg: 'rgba(129,140,248,0.22)', text: '#c7d2fe', prompt: 'voz embargada de emoção, quase chorando, comovida' },
+      { id: 'gritando', name: 'Gritando', colorName: 'Carmesim', hex: '#fb7185', bg: 'rgba(251,113,133,0.24)', text: '#fecdd3', prompt: 'falando alto, gritando com intensa energia e urgência' },
+      { id: 'misterioso', name: 'Misterioso', colorName: 'Violeta', hex: '#a78bfa', bg: 'rgba(167,139,250,0.22)', text: '#ddd6fe', prompt: 'tom misterioso, enigmático, sombrio e cheio de suspense' },
+      { id: 'carinhoso', name: 'Carinhoso', colorName: 'Rosa', hex: '#f472b6', bg: 'rgba(244,114,182,0.20)', text: '#fbcfe8', prompt: 'tom carinhoso, doce, afetuoso e acolhedor' },
+      { id: 'urgente', name: 'Urgente', colorName: 'Âmbar', hex: '#fbbf24', bg: 'rgba(251,191,36,0.22)', text: '#fde68a', prompt: 'tom urgente, ansioso, rápido e apressado' },
+      { id: 'robotico', name: 'Robótico', colorName: 'Ardósia', hex: '#cbd5e1', bg: 'rgba(203,213,225,0.20)', text: '#f1f5f9', prompt: 'voz robótica, sintética, fria e sem emoção humana' }
+    ];
+
+    // =========================================================================
+    // 3. ESTADO GLOBAL DA APLICAÇÃO
+    // =========================================================================
+    let selectedVoice = 'nova';
+    let activeBrushId = 'triste';
+    let targetSpanForPopover = null;
+    let sessionHistory = [];
+    let activeTake = null;
+    let karaokeMode = false;
+    let currentKaraokeIdx = 0;
+
+    // Referências do DOM
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const toggleKeyBtn = document.getElementById('toggleKeyBtn');
+    const voiceGrid = document.getElementById('voiceGrid');
+    const selectedVoiceBadge = document.getElementById('selectedVoiceBadge');
+    const speedSlider = document.getElementById('speedSlider');
+    const speedValueLabel = document.getElementById('speedValueLabel');
+    const globalDirectionInput = document.getElementById('globalDirectionInput');
+    const emotionPaletteGrid = document.getElementById('emotionPaletteGrid');
+    const activeBrushBadge = document.getElementById('activeBrushBadge');
+    const richEditor = document.getElementById('richEditor');
+    const loadExampleBtn = document.getElementById('loadExampleBtn');
+    const clearColorsBtn = document.getElementById('clearColorsBtn');
+    const clearTextBtn = document.getElementById('clearTextBtn');
+    const segmentCounter = document.getElementById('segmentCounter');
+    const timelineContainer = document.getElementById('timelineContainer');
+    const charCounter = document.getElementById('charCounter');
+    const generateBtn = document.getElementById('generateBtn');
+    const generateBtnText = document.getElementById('generateBtnText');
+    const generateIcon = document.getElementById('generateIcon');
+    const progressWrapper = document.getElementById('progressWrapper');
+    const progressText = document.getElementById('progressText');
+    const progressPct = document.getElementById('progressPct');
+    const progressFill = document.getElementById('progressFill');
+    const alertBox = document.getElementById('alertBox');
+    const waveVisualizer = document.getElementById('waveVisualizer');
+    const playerMeta = document.getElementById('playerMeta');
+    const playKaraokeBtn = document.getElementById('playKaraokeBtn');
+    const downloadWavBtn = document.getElementById('downloadWavBtn');
+    const mainAudioPlayer = document.getElementById('mainAudioPlayer');
+    const clipButtonsSection = document.getElementById('clipButtonsSection');
+    const clipButtonsList = document.getElementById('clipButtonsList');
+    const historyBadge = document.getElementById('historyBadge');
+    const historyContainer = document.getElementById('historyContainer');
+    const statusBadge = document.getElementById('statusBadge');
+    const spanPopover = document.getElementById('spanPopover');
+    const popoverColorsGrid = document.getElementById('popoverColorsGrid');
+    const closePopoverBtn = document.getElementById('closePopoverBtn');
+
+    // =========================================================================
+    // 4. INICIALIZAÇÃO E RENDERIZAÇÃO DE UI
+    // =========================================================================
+    function initApp() {
+      const savedKey = localStorage.getItem('pollinations_api_key');
+      if (savedKey) {
+        apiKeyInput.value = savedKey;
+      }
+
+      renderVoices();
+      renderEmotionPalette();
+      renderPopoverColors();
+      loadPresetExample();
+      setupEventListeners();
+    }
+
+    function getEmotion(id) {
+      return EMOTIONS.find(e => e.id === id) || EMOTIONS[0];
+    }
+
+    function renderVoices() {
+      voiceGrid.innerHTML = VOICES.map(v => {
+        const isSelected = v.id === selectedVoice;
+        return `
+          <button
+            type="button"
+            onclick="chooseVoice('${v.id}')"
+            class="text-left p-2.5 rounded-xl border transition flex flex-col justify-between ${
+              isSelected
+                ? 'bg-violet-600/20 border-violet-500 shadow-sm'
+                : 'bg-studio-card border-studio-border hover:border-zinc-600'
+            }"
+          >
+            <div class="flex items-center justify-between gap-1 mb-0.5">
+              <span class="text-xs font-bold ${isSelected ? 'text-white' : 'text-zinc-200'}">${v.name}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">${v.tag}</span>
+            </div>
+            <span class="text-[11px] text-zinc-400 leading-tight">${v.desc}</span>
+          </button>
+        `;
+      }).join('');
+
+      const voiceObj = VOICES.find(v => v.id === selectedVoice);
+      selectedVoiceBadge.textContent = voiceObj ? `${voiceObj.name} (${voiceObj.tag})` : selectedVoice;
+    }
+
+    window.chooseVoice = function(id) {
+      selectedVoice = id;
+      renderVoices();
+    };
+
+    function renderEmotionPalette() {
+      emotionPaletteGrid.innerHTML = EMOTIONS.map(e => {
+        const isActive = e.id === activeBrushId;
+        return `
+          <button
+            type="button"
+            onmousedown="event.preventDefault(); applyBrushToSelection('${e.id}')"
+            class="flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left transition ${
+              isActive
+                ? 'bg-zinc-800 border-white/60 ring-1 ring-white/30'
+                : 'bg-studio-card border-studio-border hover:border-zinc-600'
+            }"
+            title="${e.name} (${e.colorName})"
+          >
+            <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${e.hex}; box-shadow: 0 0 8px ${e.hex}80;"></span>
+            <div class="min-w-0 flex-1">
+              <div class="text-xs font-semibold text-zinc-100 truncate">${e.name}</div>
+              <div class="text-[10px] text-zinc-400 truncate">${e.colorName}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      const brush = getEmotion(activeBrushId);
+      activeBrushBadge.textContent = `Pincel: ${brush.name} (${brush.colorName})`;
+      activeBrushBadge.style.backgroundColor = brush.bg;
+      activeBrushBadge.style.borderColor = brush.hex;
+      activeBrushBadge.style.color = brush.text;
+    }
+
+    function renderPopoverColors() {
+      popoverColorsGrid.innerHTML = EMOTIONS.map(e => `
+        <button
+          type="button"
+          onclick="updateTargetSpanEmotion('${e.id}')"
+          class="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zinc-800 text-left text-xs text-zinc-200 transition"
+        >
+          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${e.hex};"></span>
+          <span class="truncate">${e.name}</span>
+        </button>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 5. EDITOR RICO COLORIDO (CONTENTEDITABLE ROBUSTO)
+    // =========================================================================
+    function buildEmotionSpan(text, emotionId) {
+      const emo = getEmotion(emotionId);
+      const span = document.createElement('span');
+      span.className = 'emotion-span';
+      span.dataset.emotion = emo.id;
+      span.title = `${emo.name} (${emo.colorName}) — clique para alterar`;
+      span.style.backgroundColor = emo.bg;
+      span.style.borderBottomColor = emo.hex;
+      span.style.color = emo.text;
+      span.textContent = text;
+      return span;
+    }
+
+    function loadPresetExample() {
+      richEditor.innerHTML = '';
+      const parts = [
+        { text: 'Fiquei triste', emotion: 'triste' },
+        { text: ' porque meu amigo passou a fase mais difícil, ', emotion: 'neutro' },
+        { text: 'entenda o porquê!', emotion: 'alegre' }
+      ];
+
+      parts.forEach(part => {
+        if (part.emotion === 'neutro') {
+          richEditor.appendChild(document.createTextNode(part.text));
+        } else {
+          richEditor.appendChild(buildEmotionSpan(part.text, part.emotion));
+        }
+      });
+
+      syncTimelineFromEditor();
+    }
+
+    window.applyBrushToSelection = function(emotionId) {
+      activeBrushId = emotionId;
+      renderEmotionPalette();
+
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0) return;
+
+      const range = sel.getRangeAt(0);
+      if (!richEditor.contains(range.commonAncestorContainer)) return;
+
+      const selectedText = range.toString();
+      if (!selectedText || !selectedText.trim()) return;
+
+      try {
+        const extracted = range.extractContents();
+        const plainText = extracted.textContent.replace(/\u200B/g, '');
+        if (!plainText) return;
+
+        if (emotionId === 'neutro') {
+          const txtNode = document.createTextNode(plainText);
+          range.insertNode(txtNode);
+        } else {
+          const span = buildEmotionSpan(plainText, emotionId);
+          range.insertNode(span);
+          const spacer = document.createTextNode('\u200B');
+          span.parentNode.insertBefore(spacer, span.nextSibling);
+        }
+        sel.removeAllRanges();
+      } catch (err) {
+        console.warn('Fallback de seleção:', err);
+      }
+
+      cleanEmptySpans();
+      syncTimelineFromEditor();
+    };
+
+    window.updateTargetSpanEmotion = function(emotionId) {
+      if (!targetSpanForPopover) return;
+      const text = targetSpanForPopover.textContent.replace(/\u200B/g, '');
+      if (emotionId === 'neutro') {
+        targetSpanForPopover.replaceWith(document.createTextNode(text));
+      } else {
+        targetSpanForPopover.replaceWith(buildEmotionSpan(text, emotionId));
+      }
+      targetSpanForPopover = null;
+      spanPopover.classList.add('hidden');
+      syncTimelineFromEditor();
+    };
+
+    function cleanEmptySpans() {
+      richEditor.querySelectorAll('.emotion-span').forEach(span => {
+        const clean = span.textContent.replace(/\u200B/g, '');
+        if (!clean) {
+          span.remove();
+        }
+      });
+    }
+
+    function extractSegmentsFromEditor() {
+      const raw = [];
+
+      function traverse(node, inheritedEmotion = 'neutro') {
+        if (node.nodeType === Node.TEXT_NODE) {
+          const txt = node.textContent.replace(/\u200B/g, '');
+          if (txt.length > 0) {
+            raw.push({ text: txt, emotion: inheritedEmotion });
+          }
+        } else if (node.nodeType === Node.ELEMENT_NODE) {
+          if (node.tagName === 'BR') {
+            raw.push({ text: ' ', emotion: inheritedEmotion });
+            return;
+          }
+          const emo = node.dataset?.emotion || inheritedEmotion;
+          node.childNodes.forEach(child => traverse(child, emo));
+          if (node.tagName === 'DIV' || node.tagName === 'P') {
+            raw.push({ text: ' ', emotion: 'neutro' });
+          }
+        }
+      }
+
+      richEditor.childNodes.forEach(n => traverse(n, 'neutro'));
+
+      // Agrupa trechos consecutivos com a mesma emoção
+      const grouped = [];
+      for (const item of raw) {
+        if (grouped.length > 0 && grouped[grouped.length - 1].emotion === item.emotion) {
+          grouped[grouped.length - 1].text += item.text;
+        } else {
+          grouped.push({ text: item.text, emotion: item.emotion });
+        }
+      }
+
+      return grouped
+        .map(g => ({
+          text: g.text.replace(/\s+/g, ' ').trim(),
+          emotion: g.emotion
+        }))
+        .filter(g => g.text.length > 0);
+    }
+
+    function syncTimelineFromEditor() {
+      const fullText = richEditor.textContent.replace(/\u200B/g, '').trim();
+      charCounter.textContent = `${fullText.length} caractere${fullText.length === 1 ? '' : 's'}`;
+
+      const segments = extractSegmentsFromEditor();
+      segmentCounter.textContent = `${segments.length} trecho${segments.length === 1 ? '' : 's'}`;
+
+      if (segments.length === 0) {
+        timelineContainer.innerHTML = `<span class="text-zinc-500 italic">Nenhum trecho detectado ainda...</span>`;
+        return;
+      }
+
+      timelineContainer.innerHTML = segments.map((seg, idx) => {
+        const emo = getEmotion(seg.emotion);
+        const arrow = idx < segments.length - 1 ? `<span class="text-zinc-600 font-bold">→</span>` : '';
+        return `
+          <span
+            data-timeline-idx="${idx}"
+            class="timeline-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] transition"
+            style="background-color: ${emo.bg}; border-color: ${emo.hex}; color: ${emo.text};"
+          >
+            <strong>${idx + 1}. [${emo.name}]</strong>
+            <span class="truncate max-w-[160px]">"${seg.text}"</span>
+          </span>
+          ${arrow}
+        `;
+      }).join('');
+    }
+
+    function setActiveKaraokeHighlight(index) {
+      document.querySelectorAll('.timeline-pill').forEach((el, idx) => {
+        el.classList.toggle('speaking-active', idx === index);
+      });
+
+      const spans = richEditor.querySelectorAll('.emotion-span');
+      spans.forEach(s => s.classList.remove('speaking-active'));
+
+      if (index !== null && activeTake && activeTake.clips[index]) {
+        const targetText = activeTake.clips[index].text;
+        spans.forEach(s => {
+          if (s.textContent.replace(/\u200B/g, '').trim() === targetText) {
+            s.classList.add('speaking-active');
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 6. INTEGRAÇÃO COM A API POLLINATIONS TTS + CONCATENAÇÃO WAV
+    // =========================================================================
+    function showAlert(type, htmlMsg) {
+      alertBox.className = 'rounded-xl p-3.5 text-xs sm:text-sm border';
+      if (type === 'error') {
+        alertBox.classList.add('bg-red-500/10', 'border-red-500/30', 'text-red-300');
+      } else {
+        alertBox.classList.add('bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300');
+      }
+      alertBox.innerHTML = htmlMsg;
+      alertBox.classList.remove('hidden');
+    }
+
+    function hideAlert() {
+      alertBox.classList.add('hidden');
+    }
+
+    function setGeneratingState(loading) {
+      generateBtn.disabled = loading;
+      if (loading) {
+        generateBtnText.textContent = 'Sintetizando vozes...';
+        generateIcon.classList.add('animate-spin');
+        generateIcon.innerHTML = `<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>`;
+        statusBadge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/25';
+        statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span> Gerando áudio...`;
+      } else {
+        generateBtnText.textContent = 'Gerar Voz com Expressões';
+        generateIcon.classList.remove('animate-spin');
+        generateIcon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />`;
+        statusBadge.className = 'inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25';
+        statusBadge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Pronto para gerar`;
+      }
+    }
+
+    function updateProgressBar(step, total, label) {
+      progressWrapper.classList.remove('hidden');
+      const pct = Math.round((step / total) * 100);
+      progressText.textContent = label;
+      progressPct.textContent = `${pct}%`;
+      progressFill.style.width = `${pct}%`;
+    }
+
+    function base64ToAudioBlob(b64, mime = 'audio/mp3') {
+      const binary = atob(b64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      return new Blob([bytes], { type: mime });
+    }
+
+    async function synthesizeSegmentAudio(segmentText, emotionId, apiKey) {
+      const emo = getEmotion(emotionId);
+      const speedVal = parseFloat(speedSlider.value) || 1.0;
+      const globalDir = globalDirectionInput.value.trim();
+
+      // Prompt limpo instruindo a entonação sem ler as instruções em voz alta
+      const systemInstruction = [
+        'Você é um dublador profissional brasileiro. Leia em voz alta SOMENTE o texto exato entre aspas, sem falar nenhuma instrução ou comentário.',
+        `Entonação obrigatória: ${emo.prompt}.`,
+        speedVal !== 1.0 ? `Velocidade da fala: ${speedVal}x.` : '',
+        globalDir ? `Direção adicional: ${globalDir}.` : ''
+      ].filter(Boolean).join(' ');
+
+      const promptPayload = `${systemInstruction}\n\nTexto para falar:\n"${segmentText}"`;
+      const encodedText = encodeURIComponent(promptPayload);
+
+      // 1. Tentativa principal: https://gen.pollinations.ai/audio/...
+      try {
+        const genUrl = `https://gen.pollinations.ai/audio/${encodedText}?voice=${encodeURIComponent(selectedVoice)}&model=openai-audio`;
+        const headers = {};
+        if (apiKey) {
+          headers['Authorization'] = `Bearer ${apiKey}`;
+        }
+
+        const resGen = await fetch(genUrl, { headers });
+        if (resGen.ok) {
+          const cType = resGen.headers.get('content-type') || '';
+          if (cType.includes('audio/') || cType.includes('octet-stream')) {
+            return await resGen.blob();
+          }
+          const raw = await resGen.text();
+          try {
+            const json = JSON.parse(raw);
+            const b64 = json?.choices?.[0]?.message?.audio?.data || json?.audio;
+            if (b64) return base64ToAudioBlob(b64, 'audio/mp3');
+          } catch {}
+        }
+      } catch (e) {
+        console.warn('Tentando fallback text.pollinations.ai...', e);
+      }
+
+      // 2. Fallback automático: https://text.pollinations.ai/...
+      const fallbackUrl = new URL(`https://text.pollinations.ai/${encodedText}`);
+      fallbackUrl.searchParams.set('model', 'openai-audio');
+      fallbackUrl.searchParams.set('voice', selectedVoice);
+      if (apiKey) {
+        fallbackUrl.searchParams.set('token', apiKey);
+      }
+
+      const resFallback = await fetch(fallbackUrl.toString(), {
+        headers: apiKey ? { 'Authorization': `Bearer ${apiKey}` } : {}
+      });
+
+      if (!resFallback.ok) {
+        const errMsg = await resFallback.text().catch(() => '');
+        throw new Error(`HTTP ${resFallback.status} ${errMsg ? '- ' + errMsg : ''}`);
+      }
+
+      const fallbackType = resFallback.headers.get('content-type') || '';
+      if (fallbackType.includes('audio/') || fallbackType.includes('octet-stream')) {
+        return await resFallback.blob();
+      }
+
+      const fallbackText = await resFallback.text();
+      try {
+        const parsed = JSON.parse(fallbackText);
+        const b64 = parsed?.choices?.[0]?.message?.audio?.data || parsed?.audio;
+        if (b64) return base64ToAudioBlob(b64, 'audio/mp3');
+      } catch {}
+
+      throw new Error('A API não retornou um áudio válido. Verifique sua chave ou tente novamente.');
+    }
+
+    // Une todos os trechos de áudio em um único arquivo WAV contínuo via Web Audio API
+    async function mergeAudioBlobsToWav(blobs) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioContextClass();
+      const buffers = [];
+
+      for (const blob of blobs) {
+        const arrayBuf = await blob.arrayBuffer();
+        const decoded = await ctx.decodeAudioData(arrayBuf);
+        buffers.push(decoded);
+      }
+
+      const sampleRate = buffers[0].sampleRate;
+      const channels = Math.max(...buffers.map(b => b.numberOfChannels));
+      const pauseSamples = Math.floor(sampleRate * 0.06); // Pausa sutil de 60ms entre emoções
+
+      const totalSamples = buffers.reduce((sum, b, i) => {
+        return sum + b.length + (i < buffers.length - 1 ? pauseSamples : 0);
+      }, 0);
+
+      const finalBuffer = ctx.createBuffer(channels, totalSamples, sampleRate);
+      let writeOffset = 0;
+
+      for (let i = 0; i < buffers.length; i++) {
+        const buf = buffers[i];
+        for (let ch = 0; ch < channels; ch++) {
+          const out = finalBuffer.getChannelData(ch);
+          const inp = buf.getChannelData(Math.min(ch, buf.numberOfChannels - 1));
+          out.set(inp, writeOffset);
+        }
+        writeOffset += buf.length + (i < buffers.length - 1 ? pauseSamples : 0);
+      }
+
+      const wavBlob = encodeBufferAsWav(finalBuffer);
+      await ctx.close();
+      return wavBlob;
+    }
+
+    function encodeBufferAsWav(audioBuffer) {
+      const numChannels = audioBuffer.numberOfChannels;
+      const sampleRate = audioBuffer.sampleRate;
+      const bitDepth = 16;
+      const bytesPerSample = bitDepth / 8;
+      const blockAlign = numChannels * bytesPerSample;
+      const dataLength = audioBuffer.length * blockAlign;
+      const buffer = new ArrayBuffer(44 + dataLength);
+      const view = new DataView(buffer);
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) {
+          view.setUint8(offset + i, str.charCodeAt(i));
+        }
+      };
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + dataLength, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * blockAlign, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, bitDepth, true);
+      writeStr(36, 'data');
+      view.setUint32(40, dataLength, true);
+
+      let offset = 44;
+      for (let i = 0; i < audioBuffer.length; i++) {
+        for (let ch = 0; ch < numChannels; ch++) {
+          let sample = audioBuffer.getChannelData(ch)[i];
+          sample = Math.max(-1, Math.min(1, sample));
+          view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true);
+          offset += 2;
+        }
+      }
+
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    async function handleGenerateClick() {
+      hideAlert();
+      const segments = extractSegmentsFromEditor();
+      const apiKey = apiKeyInput.value.trim();
+
+      if (segments.length === 0) {
+        showAlert('error', '⚠️ Digite algum texto no editor antes de gerar a voz.');
+        richEditor.focus();
+        return;
+      }
+
+      setGeneratingState(true);
+      updateProgressBar(0, segments.length, `Preparando ${segments.length} trecho(s)...`);
+
+      try {
+        const blobs = [];
+        const clips = [];
+
+        for (let i = 0; i < segments.length; i++) {
+          const seg = segments[i];
+          const emo = getEmotion(seg.emotion);
+          const previewTxt = seg.text.length > 32 ? seg.text.slice(0, 32) + '...' : seg.text;
+
+          updateProgressBar(
+            i,
+            segments.length,
+            `Gerando trecho ${i + 1}/${segments.length}: [${emo.name}] "${previewTxt}"`
+          );
+
+          const blob = await synthesizeSegmentAudio(seg.text, seg.emotion, apiKey);
+          blobs.push(blob);
+          clips.push({
+            index: i,
+            text: seg.text,
+            emotion: emo,
+            url: URL.createObjectURL(blob)
+          });
+        }
+
+        updateProgressBar(segments.length, segments.length, 'Unindo trechos em arquivo WAV...');
+        const unifiedWavBlob = await mergeAudioBlobsToWav(blobs);
+        const unifiedUrl = URL.createObjectURL(unifiedWavBlob);
+        const voiceObj = VOICES.find(v => v.id === selectedVoice);
+
+        const take = {
+          id: Date.now(),
+          voiceName: voiceObj ? voiceObj.name : selectedVoice,
+          summary: `${segments.length} trecho${segments.length > 1 ? 's' : ''}`,
+          fullText: segments.map(s => s.text).join(' '),
+          time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+          wavUrl: unifiedUrl,
+          fileName: `voz-${selectedVoice}-${Date.now()}.wav`,
+          clips
+        };
+
+        loadTakeInPlayer(take, true);
+        sessionHistory.unshift(take);
+        renderHistory();
+
+        showAlert('success', `✅ Áudio gerado com sucesso! <strong>${segments.length} expressão(ões)</strong> aplicadas.`);
+      } catch (err) {
+        console.error(err);
+        showAlert('error', `❌ <strong>Erro ao gerar áudio:</strong> ${err.message}`);
+      } finally {
+        setGeneratingState(false);
+        setTimeout(() => progressWrapper.classList.add('hidden'), 1000);
+      }
+    }
+
+    function loadTakeInPlayer(take, autoPlay = true) {
+      activeTake = take;
+      playerMeta.textContent = `Timbre: ${take.voiceName} • ${take.summary} • ${take.time}`;
+      downloadWavBtn.href = take.wavUrl;
+      downloadWavBtn.download = take.fileName;
+      downloadWavBtn.classList.remove('hidden');
+
+      if (take.clips.length > 1) {
+        playKaraokeBtn.classList.remove('hidden');
+        clipButtonsSection.classList.remove('hidden');
+        clipButtonsList.innerHTML = take.clips.map(c => `
+          <button
+            type="button"
+            onclick="playIsolatedClip(${c.index})"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs transition hover:brightness-110"
+            style="background-color: ${c.emotion.bg}; border-color: ${c.emotion.hex}; color: ${c.emotion.text};"
+          >
+            <span>▶</span>
+            <strong>${c.index + 1}. ${c.emotion.name}</strong>
+            <span class="truncate max-w-[130px]">"${c.text}"</span>
+          </button>
+        `).join('');
+      } else {
+        playKaraokeBtn.classList.add('hidden');
+        clipButtonsSection.classList.add('hidden');
+      }
+
+      if (autoPlay) {
+        startKaraokeSequence(0);
+      } else {
+        karaokeMode = false;
+        setActiveKaraokeHighlight(null);
+        mainAudioPlayer.src = take.wavUrl;
+      }
+    }
+
+    function startKaraokeSequence(startIdx = 0) {
+      if (!activeTake || !activeTake.clips.length) return;
+      karaokeMode = true;
+      currentKaraokeIdx = startIdx;
+      const clip = activeTake.clips[currentKaraokeIdx];
+      setActiveKaraokeHighlight(currentKaraokeIdx);
+      mainAudioPlayer.src = clip.url;
+      mainAudioPlayer.play().catch(() => {});
+    }
+
+    window.playIsolatedClip = function(idx) {
+      if (!activeTake || !activeTake.clips[idx]) return;
+      karaokeMode = false;
+      currentKaraokeIdx = idx;
+      setActiveKaraokeHighlight(idx);
+      mainAudioPlayer.src = activeTake.clips[idx].url;
+      mainAudioPlayer.play().catch(() => {});
+    };
+
+    window.playHistoryTake = function(id) {
+      const found = sessionHistory.find(t => t.id === id);
+      if (found) loadTakeInPlayer(found, true);
+    };
+
+    function renderHistory() {
+      historyBadge.textContent = `${sessionHistory.length} áudio${sessionHistory.length === 1 ? '' : 's'}`;
+      if (sessionHistory.length === 0) return;
+
+      historyContainer.innerHTML = sessionHistory.map(item => `
+        <div class="bg-studio-card border border-studio-border rounded-xl p-3 flex items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 mb-1">
+              <span class="text-xs font-bold text-violet-300">${item.voiceName}</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-300">${item.summary}</span>
+              <span class="text-[10px] text-zinc-500">${item.time}</span>
+            </div>
+            <p class="text-xs text-zinc-300 truncate">"${item.fullText}"</p>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onclick="playHistoryTake(${item.id})"
+              title="Ouvir"
+              class="p-2 rounded-lg bg-violet-600/20 text-violet-300 hover:bg-violet-600/35 transition"
+            >
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+            </button>
+            <a
+              href="${item.wavUrl}"
+              download="${item.fileName}"
+              title="Baixar WAV"
+              class="p-2 rounded-lg bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+              </svg>
+            </a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 7. EVENT LISTENERS
+    // =========================================================================
+    function setupEventListeners() {
+      apiKeyInput.addEventListener('input', () => {
+        localStorage.setItem('pollinations_api_key', apiKeyInput.value.trim());
+      });
+
+      toggleKeyBtn.addEventListener('click', () => {
+        apiKeyInput.type = apiKeyInput.type === 'password' ? 'text' : 'password';
+      });
+
+      speedSlider.addEventListener('input', () => {
+        const val = parseFloat(speedSlider.value).toFixed(2).replace(/\.00$/, '.0');
+        const label = val === '1.0' ? 'Normal' : val < 1 ? 'Mais Lento' : 'Mais Rápido';
+        speedValueLabel.textContent = `${val}x (${label})`;
+      });
+
+      richEditor.addEventListener('input', () => {
+        cleanEmptySpans();
+        syncTimelineFromEditor();
+      });
+
+      richEditor.addEventListener('paste', e => {
+        e.preventDefault();
+        const plain = (e.clipboardData || window.clipboardData).getData('text/plain');
+        document.execCommand('insertText', false, plain);
+      });
+
+      richEditor.addEventListener('click', e => {
+        const span = e.target.closest('.emotion-span');
+        if (span) {
+          targetSpanForPopover = span;
+          const rect = span.getBoundingClientRect();
+          spanPopover.style.top = `${Math.min(window.innerHeight - 280, rect.bottom + 8)}px`;
+          spanPopover.style.left = `${Math.min(window.innerWidth - 300, Math.max(12, rect.left))}px`;
+          spanPopover.classList.remove('hidden');
+        } else {
+          spanPopover.classList.add('hidden');
+        }
+      });
+
+      closePopoverBtn.addEventListener('click', () => spanPopover.classList.add('hidden'));
+
+      document.addEventListener('click', e => {
+        if (!spanPopover.contains(e.target) && !e.target.closest('.emotion-span')) {
+          spanPopover.classList.add('hidden');
+        }
+      });
+
+      loadExampleBtn.addEventListener('click', loadPresetExample);
+
+      clearColorsBtn.addEventListener('click', () => {
+        richEditor.textContent = richEditor.textContent.replace(/\u200B/g, '');
+        syncTimelineFromEditor();
+      });
+
+      clearTextBtn.addEventListener('click', () => {
+        richEditor.innerHTML = '';
+        syncTimelineFromEditor();
+        richEditor.focus();
+      });
+
+      generateBtn.addEventListener('click', handleGenerateClick);
+
+      playKaraokeBtn.addEventListener('click', () => startKaraokeSequence(0));
+
+      mainAudioPlayer.addEventListener('play', () => {
+        waveVisualizer.querySelectorAll('span').forEach(b => b.classList.add('wave-bar'));
+      });
+
+      mainAudioPlayer.addEventListener('pause', () => {
+        waveVisualizer.querySelectorAll('span').forEach(b => b.classList.remove('wave-bar'));
+      });
+
+      mainAudioPlayer.addEventListener('ended', () => {
+        waveVisualizer.querySelectorAll('span').forEach(b => b.classList.remove('wave-bar'));
+        if (karaokeMode && activeTake && currentKaraokeIdx + 1 < activeTake.clips.length) {
+          startKaraokeSequence(currentKaraokeIdx + 1);
+        } else {
+          karaokeMode = false;
+          setActiveKaraokeHighlight(null);
+          if (activeTake) {
+            mainAudioPlayer.src = activeTake.wavUrl;
+          }
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
+```
